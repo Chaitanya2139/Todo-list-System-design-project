@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ToDo System Design Dashboard</title>
+    <style>
+        :root { --primary: #6200ea; --bg: #f8f9fa; }
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background: var(--bg); padding: 40px; color: #333; }
+        .container { max-width: 1000px; margin: 0 auto; }
+        
+        /* Form Styling */
+        .input-card { background: white; padding: 25px; border-radius: 12px; box-shadow: 0 4px 12px rgba(0,0,0,0.05); margin-bottom: 30px; display: flex; gap: 15px; flex-wrap: wrap; align-items: flex-end; }
+        .input-group { display: flex; flex-direction: column; gap: 5px; flex: 1; min-width: 200px; }
+        input, select { padding: 10px; border: 1px solid #ddd; border-radius: 6px; outline: none; }
+        button { padding: 10px 20px; border: none; border-radius: 6px; cursor: pointer; font-weight: 600; transition: 0.3s; }
+        .btn-add { background: var(--primary); color: white; }
+        .btn-add:hover { background: #4500b5; }
+
+        /* Table Styling */
+        table { width: 100%; border-collapse: collapse; background: white; border-radius: 12px; overflow: hidden; box-shadow: 0 10px 20px rgba(0,0,0,0.05); }
+        th { background: var(--primary); color: white; text-align: left; padding: 18px; text-transform: uppercase; font-size: 13px; letter-spacing: 1px; }
+        td { padding: 18px; border-bottom: 1px solid #eee; }
+        
+        /* Status Badges */
+        .status-badge { padding: 4px 12px; border-radius: 20px; font-size: 11px; font-weight: bold; text-transform: uppercase; }
+        .Pending { background: #e0e0e0; color: #616161; }
+        .In-Progress { background: #fff3e0; color: #ef6c00; }
+        .Completed { background: #e8f5e9; color: #2e7d32; }
+
+        .btn-done { background: #e8f5e9; color: #2e7d32; margin-right: 5px; }
+        .btn-delete { background: #ffebee; color: #c62828; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h2>ToDo System Design Dashboard</h2>
+
+    <div class="input-card">
+        <div class="input-group">
+            <label>Task Name</label>
+            <input type="text" id="taskInput" placeholder="Enter task...">
+        </div>
+        <div class="input-group">
+            <label>Description</label>
+            <input type="text" id="descInput" placeholder="Enter details...">
+        </div>
+        <div class="input-group">
+            <label>Initial Status</label>
+            <select id="statusSelect">
+                <option value="Pending">Pending</option>
+                <option value="In-Progress">In-Progress</option>
+                <option value="Completed">Completed</option>
+            </select>
+        </div>
+        <button class="btn-add" onclick="addTask()">Add Task</button>
+    </div>
+
+    <table>
+        <thead>
+            <tr>
+                <th style="width: 25%;">Task</th>
+                <th style="width: 40%;">Description</th>
+                <th style="width: 15%;">Status</th>
+                <th style="width: 20%;">Actions</th>
+            </tr>
+        </thead>
+        <tbody id="tableBody"></tbody>
+    </table>
+</div>
+
+<script>
+    const API_URL = 'http://localhost:8080/tasks';
+
+    // 1. GET: Fetch and display tasks
+    async function loadTasks() {
+        const res = await fetch(API_URL);
+        const data = await res.json();
+        const tbody = document.getElementById('tableBody');
+        tbody.innerHTML = '';
+        
+        data.forEach(item => {
+            tbody.innerHTML += `
+                <tr>
+                    <td><strong>${item.task}</strong></td>
+                    <td>${item.description}</td>
+                    <td><span class="status-badge ${item.status}">${item.status}</span></td>
+                    <td>
+                        <button class="btn-done" onclick="updateStatus('${item._id}', 'Completed')">Done</button>
+                        <button class="btn-delete" onclick="deleteTask('${item._id}')">Delete</button>
+                    </td>
+                </tr>
+            `;
+        });
+    }
+
+    // 2. POST: Add a new task
+    async function addTask() {
+        const task = document.getElementById('taskInput').value;
+        const description = document.getElementById('descInput').value;
+        const status = document.getElementById('statusSelect').value;
+
+        if(!task || !description) return alert("Fill all fields");
+
+        await fetch(API_URL, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ task, description, status })
+        });
+
+        // Clear inputs
+        document.getElementById('taskInput').value = '';
+        document.getElementById('descInput').value = '';
+        loadTasks();
+    }
+
+    // 3. PUT: Update status to Completed
+    async function updateStatus(id, newStatus) {
+        await fetch(`${API_URL}/${id}`, {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ status: newStatus })
+        });
+        loadTasks();
+    }
+
+    // 4. DELETE: Remove task
+    async function deleteTask(id) {
+        if(confirm("Are you sure?")) {
+            await fetch(`${API_URL}/${id}`, { method: 'DELETE' });
+            loadTasks();
+        }
+    }
+
+    loadTasks();
+</script>
+</body>
+</html>
